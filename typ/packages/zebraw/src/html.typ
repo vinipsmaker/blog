@@ -232,7 +232,7 @@
     "margin: 0",
     "padding-left: " + repr-or-str(inset.left),
     "padding-right: " + repr-or-str(inset.right),
-    ..if wrap { ("white-space: pre-wrap",) },
+    "white-space: " + if wrap { "pre-wrap" } else { "pre" },
   )
 
   let text-div-style = (
@@ -252,48 +252,52 @@
   let build-code-line-elem(line, is-background: false) = {
     // Create main line element
     let line-elem = html.elem(
-      "div",
+      if is-background { "div" } else { "span" },
       attrs: (
         style: create-style(
-          text-div-style,
+          if is-background { text-div-style } else { ("text-align: left",) },
           if is-background { ("background: " + line.fill.to-hex(),) },
         ),
         ..if not is-background { (class: "zebraw-code-line-container", translate: "no") },
       ),
       {
-        // Line number
-        set text(..numbering-font-args)
-        html.elem(
-          "pre",
-          attrs: (
-            style: create-style(
-              number-div-style,
-              "display: flex",
-              "justify-content: flex-end",
-              if is-background { background-text-style } else { ("opacity: 0.7",) },
+        // Line number (omit when numbering is disabled so readers that strip
+        // inline styles never render an empty gutter <pre> box)
+        if line.number != none {
+          set text(..numbering-font-args)
+          html.elem(
+            if is-background { "pre" } else { "span" },
+            attrs: (
+              style: create-style(
+                number-div-style,
+                if is-background { ("display: flex", "justify-content: flex-end") } else { ("display: inline-block", "height: auto") },
+                if is-background { background-text-style } else { ("opacity: 0.7",) },
+              ),
             ),
-          ),
-          if type(line.number) == array {
-            line
-              .number
-              .map(n => html.elem(
-                "span",
-                attrs: (style: "margin-left: 0.2em"),
-                n,
-              ))
-              .join()
-          } else {
-            [#line.number]
-          },
-        )
+            if type(line.number) == array {
+              line
+                .number
+                .map(n => html.elem(
+                  "span",
+                  attrs: (style: "margin-left: 0.2em"),
+                  n,
+                ))
+                .join()
+            } else {
+              [#line.number]
+            },
+          )
+          " "
+        }
 
         // Code content
         html.elem(
-          "pre",
+          if is-background { "pre" } else { "span" },
           attrs: (
             style: create-style(
               pre-style,
               "position: relative", // Add relative positioning
+              if is-background { () } else { ("display: inline-block", "vertical-align: top") },
               if numbering-separator == true and not is-background {
                 ("border-left: 1px solid #ccc",)
               },
@@ -340,10 +344,11 @@
         ),
         {
           html.elem(
-            "pre",
+            if is-background { "pre" } else { "span" },
             attrs: (
               style: create-style(
                 number-div-style,
+                if is-background { () } else { ("display: inline-block",) },
                 if is-background { background-text-style } else { ("opacity: 0.7",) },
               ),
             ),
@@ -352,9 +357,10 @@
 
           // 注释内容容器
           html.elem(
-            "div",
+            if is-background { "div" } else { "span" },
             attrs: (
               style: create-style(
+                if is-background { () } else { ("display: inline-block", "vertical-align: top") },
                 "margin: 0",
                 "padding: "
                   + repr-or-str(inset.top)
@@ -364,7 +370,7 @@
                   + repr-or-str(inset.bottom)
                   + " "
                   + repr-or-str(inset.left), // 使用与代码行一致的内边距
-                "width: 100%",
+                ..if is-background { ("width: 100%",) },
                 if wrap { ("white-space: pre-wrap",) } else { ("white-space: pre",) },
               ),
               class: "zebraw-code-comment",
@@ -543,7 +549,23 @@
         ),
         (
           ..create-header-footer(true, header, comments, extend),
-          ..lines.map(line => build-code-line-elem(line)).flatten(),
+          // Single <pre> with newline-separated inline lines: readers that strip
+          // styles (e.g. Firefox Reader View) keep one contiguous block without
+          // per-line <pre>/<p> margins or empty gutter boxes.
+          html.elem(
+            "pre",
+            attrs: (
+              style: create-style(
+                "margin: 0",
+                "padding: 0",
+                "border-radius: 0",
+                "font-size: inherit",
+                "line-height: inherit",
+                "white-space: " + if wrap { "pre-wrap" } else { "pre" },
+              ),
+            ),
+            lines.map(line => build-code-line-elem(line)).flatten().join("\n"),
+          ),
           ..create-header-footer(false, footer, comments, extend),
         ).join(),
       )
