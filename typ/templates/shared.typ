@@ -284,6 +284,13 @@
     it
   }
 
+  show: it => if sys.inputs.at("pdf-download", default: "") == "true" and is-same-kind {
+    set page(numbering: "1")
+    it
+  } else {
+    it
+  }
+
   show: it => if build-kind == "monthly" and is-same-kind {
     set page(numbering: "i")
     set heading(numbering: "1.1")
@@ -380,6 +387,18 @@
       outline(title: none),
     )
     html.elem("hr")
+  }
+
+  if sys.inputs.at("pdf-download", default: "") == "true" and is-same-kind and shiroa-sys-target() == "paged" {
+    align(
+      center,
+      {
+        text(20pt, weight: "bold", title)
+        linebreak()
+        text(10pt, date)
+      },
+    )
+    v(14pt)
   }
 
   if kind == "monthly" {

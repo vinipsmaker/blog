@@ -8,7 +8,8 @@
   ],
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/build-pdfs.mjs",
+    "build:pdfs": "node scripts/build-pdfs.mjs",
     "preview": "astro preview",
     "create:post": "node scripts/create-file.mjs blog-post",
     "create:archive": "node scripts/create-file.mjs archive-post",
