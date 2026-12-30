@@ -167,5 +167,57 @@ const pdfArchives = await getCollection("archive");
       {tags && <TagList tags={tags} />}
     </main>
     <Footer />
+    <script>
+      // Zebraw renders each line as a separate <pre> inside a <div>, which some
+      // browsers (e.g. Firefox) serialize with blank lines between lines.
+      document.addEventListener("copy", (event) => {
+        const selection = window.getSelection();
+        if (
+          !selection ||
+          selection.rangeCount === 0 ||
+          selection.isCollapsed ||
+          !event.clipboardData
+        ) {
+          return;
+        }
+
+        const range = selection.getRangeAt(0);
+        const container = range.commonAncestorContainer;
+        const containerEl =
+          container.nodeType === Node.ELEMENT_NODE
+            ? container
+            : container.parentElement;
+        const codeBlock = containerEl?.closest(".zebraw-code-block");
+        if (!codeBlock) return;
+
+        const parts = [];
+        for (const line of codeBlock.querySelectorAll(".zebraw-code-line")) {
+          if (
+            line.getClientRects().length === 0 ||
+            !range.intersectsNode(line)
+          ) {
+            continue;
+          }
+          const lineRange = document.createRange();
+          lineRange.selectNodeContents(line);
+          const startInside = line.contains(range.startContainer);
+          const endInside = line.contains(range.endContainer);
+          const lineSlice = document.createRange();
+          lineSlice.setStart(
+            startInside ? range.startContainer : lineRange.startContainer,
+            startInside ? range.startOffset : lineRange.startOffset,
+          );
+          lineSlice.setEnd(
+            endInside ? range.endContainer : lineRange.endContainer,
+            endInside ? range.endOffset : lineRange.endOffset,
+          );
+          if (!lineSlice.collapsed) parts.push(lineSlice.toString());
+        }
+        if (parts.length === 0) return;
+
+        event.preventDefault();
+        event.clipboardData.setData("text/plain", parts.join("\n"));
+      });
+    </script>
   </body>
 </html>
