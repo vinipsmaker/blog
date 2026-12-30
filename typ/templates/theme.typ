@@ -41,7 +41,9 @@
       html.elem(
         theme-tag,
         render(dark-theme),
-        attrs: (class: "dark"),
+        // Reader View and assistive technology should only see one theme copy,
+        // since CSS rules hiding the inactive theme are not always honored.
+        attrs: ("class": "dark", "aria-hidden": "true"),
       )
       html.elem(
         theme-tag,

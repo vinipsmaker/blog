@@ -508,10 +508,11 @@
         )
       }
 
-      // Background layer
+      // Background layer (decorative duplicate of the foreground text)
       html.elem(
         "div",
         attrs: (
+          "aria-hidden": "true",
           style: create-style(
             "position: absolute",
             "top: 0",
